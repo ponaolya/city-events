@@ -9,9 +9,18 @@ body {
     color: #0b010b;
     background-color: rgb(246 244 242 / 88%);
 }
+
 header {
     background-color: rgb(19 14 60);
     padding: 32px 21px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+}
+nav {
+    display: flex;
+    gap: 12px;
 }
 header h1 {
     color: #ffffff;
@@ -19,19 +28,23 @@ header h1 {
 }
 nav a {
     color: #ab8cff;
-    margin-right: 12px;
 }
 main {
+    padding: 24px;
+}
+img {
+    max-width: 100%;
+    height: auto;
+}
+.layout {
     max-width: 1000px;
     margin: 0 auto;
-    padding: 24px;
 }
 section {
     margin-bottom: 32px;
 }
 .card {
     padding: 16px;
-    margin-bottom: 10px;
     border-radius: 4px;
     border-left: 4px solid #c1b3c1;
 }
@@ -60,3 +73,31 @@ footer {
     padding: 32px 21px;
     color: #4c4545;
 }
+.cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+@media (min-width: 600px) {
+    .cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+@media (min-width: 1024px) {
+    .cards {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    .layout {
+        max-width: 1600px;
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 24px;
+    }
+    main {
+        padding: 32px;
+    }
+    aside {
+        align-self: start;
+    }
+}
+
