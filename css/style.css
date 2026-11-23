@@ -1,18 +1,29 @@
+:root {
+    --bg: #140F2A;
+    --surface: #241B47;
+    --text: #F3EEFF;
+    --text-muted: #B8ADD9;
+    --accent: #FFC94A;
+}
+
 *, *::before, *::after {
     box-sizing: border-box;
 }
 body {
     margin: 0;
     font-family: system-ui, sans-serif;
-    font-size: 1rem;
-    line-height: 1.4;
-    color: #0b010b;
-    background-color: rgb(246 244 242 / 88%);
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--text);
+    background-color: var(--bg);
+}
+h1, h2, h3 {
+    font-family: 'Unbounded', sans-serif;
 }
 
 header {
-    background-color: rgb(19 14 60);
-    padding: 32px 21px;
+    background-color: var(--surface);
+    padding: 32px 24px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -23,11 +34,21 @@ nav {
     gap: 12px;
 }
 header h1 {
-    color: #ffffff;
-    font-size: 2rem;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(255, 201, 74, 0.5);
+    font-size: 36px;
+}
+h2 {
+    font-size: 28px;
+}
+h3 {
+    font-size: 20px;
 }
 nav a {
-    color: #ab8cff;
+    color: var(--text-muted);
+}
+nav a:hover {
+    color: var(--accent);
 }
 main {
     padding: 24px;
@@ -46,37 +67,51 @@ section {
 .card {
     padding: 16px;
     border-radius: 4px;
-    border-left: 4px solid #c1b3c1;
+    border-left: 4px solid var(--cat);
+    background-color: var(--surface);
+    transition: transform 0.2s;
+}
+.card:hover {
+    transform: translateY(-4px);
+}
+.card p {
+    margin: 6px 0;
 }
 .card--business {
-    border-left-color: #152571;
+    --cat: #5AA9FF;
 }
 .card--selfdevelopment {
-    border-left-color: #a22fbf;
+    --cat: #E08CFF;
 }
 .card--it {
-    border-left-color: #1aa626;
+    --cat: #5EE08A;
 }
 .card--sport {
-    border-left-color: #da6d2f;
+    --cat: #FF9A5C;
 }
 .card img {
     width: 100%;
 }
 aside {
-    background-color: #eae8ef;
-    border: 1px solid #cf1414;
+    background-color: var(--surface);
+    border: 1px solid var(--accent);
     padding: 16px;
+    margin: 24px;
 }
 footer {
     font-size: 0.85rem;
-    padding: 32px 21px;
-    color: #4c4545;
+    padding: 32px 24px;
+    color: var(--text-muted);
 }
 .cards {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 24px;
+}
+.card__date {
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 18px;
 }
 @media (min-width: 600px) {
     .cards {
@@ -93,11 +128,15 @@ footer {
         grid-template-columns: 2fr 1fr;
         gap: 24px;
     }
-    main {
-        padding: 32px;
-    }
     aside {
         align-self: start;
     }
+}
+.badge{
+    background-color: var(--cat);
+    color: var(--bg);
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 700;
 }
 
