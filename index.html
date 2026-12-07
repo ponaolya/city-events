@@ -20,6 +20,13 @@
     <main>
         <section>
             <h2>Фільтр за датою/категорією</h2>
+            <div id="category-filters">
+                <button type="button" data-category="all">Усі</button>
+                <button type="button" data-category="Бізнес">Бізнес</button>
+                <button type="button" data-category="Саморозвиток">Саморозвиток</button>
+                <button type="button" data-category="ІТ">ІТ</button>
+                <button type="button" data-category="Спорт">Спорт</button>
+            </div>
         </section>
 
         <section id="events">
@@ -63,6 +70,32 @@
                 </article>
             </div>
         </section>
+
+        <section  id="add-event">
+            <h2>Додати подію</h2>
+            <form id="event-form">
+                <div>
+                    <label for="event-title">Назва</label>
+                    <input type="text" id="event-title" name="title" required pattern=".{3,}">
+                </div>
+                <div>
+                    <label for="event-category">Категорія</label>
+                    <select id="event-category" name="category" required>
+                        <option value="">- оберіть категорію -</option>
+                        <option value="Бізнес">Бізнес</option>
+                        <option value="Саморозвиток">Саморозвиток</option>
+                        <option value="ІТ">ІТ</option>
+                        <option value="Спорт">Спорт</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="event-date">Дата заходу</label>
+                    <input type="date" id="event-date" name="date" required>
+                </div>
+                <button type="submit">Додати</button>
+            </form>
+        </section>
+
 
     </main>
 

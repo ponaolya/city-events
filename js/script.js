@@ -99,3 +99,47 @@ function shortenTitle() {
 }
 shortenTitle();
 
+// форма додавання нової події та обробник її надсилання
+const eventForm = document.querySelector('#event-form');
+const titleInput = document.querySelector('#event-title');
+const categorySelect = document.querySelector('#event-category');
+const dateInput = document.querySelector('#event-date');
+
+eventForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    const title = titleInput.value.trim();
+    const category = categorySelect.value;
+    const date =  dateInput.value;
+
+    const newEvent = { title: title, category: category, date: date };
+    cityEvents.push(newEvent);
+    renderEvents(cityEvents);
+    eventsCount.textContent = `Кількість подій: ${cityEvents.length}`;
+    eventForm.reset();
+});
+
+// перевірка довжини назви події під час введення
+titleInput.addEventListener('input', () => {
+    if (titleInput.value !== '' && titleInput.value.trim().length < 3) {
+        titleInput.setCustomValidity('Назва має містити щонайменше 3 символи');
+    } else {
+        titleInput.setCustomValidity('');
+    }
+});
+
+// фільтр подій за категорією (делегування на контейнер кнопок)
+const categoryFilters = document.querySelector('#category-filters');
+
+categoryFilters.addEventListener('click', (event) => {
+    const category = event.target.dataset.category;
+    if (!category) return;
+
+    if (category === 'all') {
+        renderEvents(cityEvents);
+    } else {
+        const filtered = cityEvents.filter((item) => item.category === category);
+        renderEvents(filtered);
+    }
+});
+
