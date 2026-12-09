@@ -1,4 +1,5 @@
 console.log('script.js підключено');
+const API_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
 
 // видаляє статичні картки, залишені в HTML як зразок
 const staticCards = document.querySelectorAll('#events-list .card');
@@ -14,7 +15,7 @@ const cityEvents = [
     { title: 'Велопробіг містом', category: 'Спорт' },
 ];
 
-//контейнер, у який виводяться картки подій
+// контейнер, у який виводяться картки подій
 const listContainer = document.querySelector('#events-list');
 // оновлює абзац #events-count: показує кількість подій
 const eventsCount = document.querySelector('#events-count');
@@ -46,6 +47,12 @@ function renderEvents(events) {
         category.textContent = event.category;
 
         card.append(title, category);
+        if (event.date) {
+            const date = document.createElement('p');
+            date.classList.add('card__date');
+            date.textContent = event.date;
+            card.append(date);
+        }
         listContainer.append(card);
     }
 }
@@ -142,4 +149,45 @@ categoryFilters.addEventListener('click', (event) => {
         renderEvents(filtered);
     }
 });
+
+// завантаження свят України з Nager.Date API (https://date.nager.at) та виведення їх як подій
+const loadingText = document.querySelector('#loading');
+const errorText = document.querySelector('#error');
+async function loadData() {
+    loadingText.textContent = 'Завантаження подій…';
+    errorText.textContent = '';
+    try {
+        const response = await fetch(API_URL);
+        if (!response.ok) {
+            throw new Error(`Сервер відповів кодом ${response.status}`);
+        }
+        const data = await response.json();
+        const holidays = [];
+        for (const item of data) {
+            holidays.push({
+                title: `${item.localName} (${item.name})`,
+                category: 'Свято',
+                date: item.date,
+            });
+        }
+        renderEvents(holidays);
+        eventsCount.textContent = `Кількість подій: ${holidays.length}`;
+    } catch (error) {
+        errorText.textContent = 'Дані про події не знайдено';
+        console.error(error);
+    } finally {
+        loadingText.textContent = '';
+    }
+}
+
+loadData();
+
+// кнопка повторного завантаження даних після збою
+const reloadButton = document.querySelector('#reload-btn');
+
+reloadButton.addEventListener('click', () => {
+    loadData();
+});
+
+
 
