@@ -1,3 +1,4 @@
+// Lab 10: обрано React 18, бо це найпоширеніша бібліотека для клієнтських інтерфейсів на ринку, а її компонентний підхід із JSX знадобиться в подальшій роботі
 console.log('script.js підключено');
 const API_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
 
@@ -8,20 +9,22 @@ for(const card of staticCards) {
 }
 
 const cityEvents = [
-    { title: 'Конференція для підприємців', category: 'Бізнес' },
-    { title: 'Воркшоп з тайм-менеджменту', category: 'Саморозвиток' },
-    { title: 'Хакатон', category: 'ІТ' },
-    { title: 'Нетворкінг-вечір', category: 'Бізнес' },
-    { title: 'Велопробіг містом', category: 'Спорт' },
+    { id: 1, title: 'Конференція для підприємців', category: 'Бізнес', date: '2026-12-26' },
+    { id: 2, title: 'Воркшоп з тайм-менеджменту', category: 'Саморозвиток', date: '2027-01-06' },
+    { id: 3, title: 'Хакатон', category: 'ІТ', date: '2027-02-07' },
+    { id: 4, title: 'Нетворкінг-вечір', category: 'Бізнес', date: '2027-04-28' },
+    { id: 5, title: 'Велопробіг містом', category: 'Спорт', date: '2027-06-17' },
 ];
 
-// контейнер, у який виводяться картки подій
-const listContainer = document.querySelector('#events-list');
 // оновлює абзац #events-count: показує кількість подій
 const eventsCount = document.querySelector('#events-count');
 eventsCount.textContent = `Кількість подій: ${cityEvents.length}`;
 
-// функція створює картки заходів з масиву і виводить їх на сторінку
+// Lab 10: ручний рендер renderEvents (практикум 7) замінено компонентами App та EventCard —
+// тепер список подій перемальовує React автоматично при зміні стану
+/*
+const listContainer = document.querySelector('#events-list');
+
 function renderEvents(events) {
     listContainer.innerHTML = '';
     for (const event of events) {
@@ -58,6 +61,10 @@ function renderEvents(events) {
 }
 
 renderEvents(cityEvents);
+*/
+
+// зв'язок звичайного коду (форма, фільтри, fetch) зі станом React; App підставляє сюди setEvents
+let updateEvents = () => {};
 
 // функція виводить назви подій заданої категорії та їх кількість
 function showEventsByCategory(category) {
@@ -119,9 +126,9 @@ eventForm.addEventListener('submit', (event) => {
     const category = categorySelect.value;
     const date =  dateInput.value;
 
-    const newEvent = { title: title, category: category, date: date };
+    const newEvent = { id: Date.now(), title: title, category: category, date: date };
     cityEvents.push(newEvent);
-    renderEvents(cityEvents);
+    updateEvents([...cityEvents]);
     eventsCount.textContent = `Кількість подій: ${cityEvents.length}`;
     eventForm.reset();
 });
@@ -143,10 +150,9 @@ categoryFilters.addEventListener('click', (event) => {
     if (!category) return;
 
     if (category === 'all') {
-        renderEvents(cityEvents);
+        updateEvents([...cityEvents]);
     } else {
-        const filtered = cityEvents.filter((item) => item.category === category);
-        renderEvents(filtered);
+        updateEvents(cityEvents.filter((item) => item.category === category));
     }
 });
 
@@ -165,12 +171,13 @@ async function loadData() {
         const holidays = [];
         for (const item of data) {
             holidays.push({
+                id: item.date + item.name,
                 title: `${item.localName} (${item.name})`,
                 category: 'Свято',
                 date: item.date,
             });
         }
-        renderEvents(holidays);
+        updateEvents(holidays);
         eventsCount.textContent = `Кількість подій: ${holidays.length}`;
     } catch (error) {
         errorText.textContent = 'Дані про події не знайдено';
@@ -180,8 +187,6 @@ async function loadData() {
     }
 }
 
-loadData();
-
 // кнопка повторного завантаження даних після збою
 const reloadButton = document.querySelector('#reload-btn');
 
@@ -189,5 +194,60 @@ reloadButton.addEventListener('click', () => {
     loadData();
 });
 
+// компонент картки події: отримує дані лише через props
+function EventCard({ title, category, date }) {
+    const categoryClasses = {
+        'Бізнес': 'card--business',
+        'Саморозвиток': 'card--selfdevelopment',
+        'ІТ': 'card--it',
+        'Спорт': 'card--sport',
+    };
 
+    // похідне значення: кількість днів до події, обчислюється з props date
+    let daysLeft = null;
+    if (date) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        daysLeft = Math.round((new Date(date + 'T00:00') - today) / (1000 * 60 * 60 * 24));
+    }
 
+    return (
+        <article className={`card ${categoryClasses[category] || ''}`}>
+            <h3>{title}</h3>
+            <p>{category}</p>
+            {date && <p className="card__date">{date}</p>}
+            {daysLeft !== null && (
+                <p>
+                    {daysLeft > 0 ? `До події: ${daysLeft} дн.` : daysLeft === 0 ? 'Подія сьогодні' : 'Подія вже минула'}
+                </p>
+            )}
+        </article>
+    );
+}
+
+// головний компонент: масив подій зберігається в реактивному стані React
+function App() {
+    const [events, setEvents] = React.useState(cityEvents);
+
+    React.useEffect(() => {
+        updateEvents = setEvents;
+        loadData();
+    }, []);
+
+    console.log('Стан events:', events);
+    return (
+        <div className="cards">
+            {events.map((event) => (
+                <EventCard
+                    key={event.id}
+                    title={event.title}
+                    category={event.category}
+                    date={event.date}
+                />
+            ))}
+        </div>
+    );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
