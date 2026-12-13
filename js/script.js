@@ -8,12 +8,14 @@ for(const card of staticCards) {
     card.remove();
 }
 
+// Lab 11, модель даних запису обраної події (сховище savedEvents):
+// { id: число або рядок, date: 'РРРР-ММ-ДД', name: рядок, location: рядок }
 const cityEvents = [
-    { id: 1, title: 'Конференція для підприємців', category: 'Бізнес', date: '2026-12-26' },
-    { id: 2, title: 'Воркшоп з тайм-менеджменту', category: 'Саморозвиток', date: '2027-01-06' },
-    { id: 3, title: 'Хакатон', category: 'ІТ', date: '2027-02-07' },
-    { id: 4, title: 'Нетворкінг-вечір', category: 'Бізнес', date: '2027-04-28' },
-    { id: 5, title: 'Велопробіг містом', category: 'Спорт', date: '2027-06-17' },
+    { id: 1, title: 'Конференція для підприємців', category: 'Бізнес', date: '2026-12-26', location: 'м. Київ, Мистецький Арсенал' },
+    { id: 2, title: 'Воркшоп з тайм-менеджменту', category: 'Саморозвиток', date: '2027-01-06', location: 'м. Київ, Український дім' },
+    { id: 3, title: 'Хакатон', category: 'ІТ', date: '2027-02-07', location: 'м. Київ, UNIT.City' },
+    { id: 4, title: 'Нетворкінг-вечір', category: 'Бізнес', date: '2027-04-28', location: 'м. Київ, Арт-завод «Платформа»' },
+    { id: 5, title: 'Велопробіг містом', category: 'Спорт', date: '2027-06-17', location: 'м. Київ, Труханів острів' },
 ];
 
 // оновлює абзац #events-count: показує кількість подій
@@ -65,6 +67,99 @@ renderEvents(cityEvents);
 
 // зв'язок звичайного коду (форма, фільтри, fetch) зі станом React; App підставляє сюди setEvents
 let updateEvents = () => {};
+
+// Lab 11: збереження списку обраних подій у localStorage
+function saveToLocalStorage(items) {
+    localStorage.setItem('savedEvents', JSON.stringify(items));
+}
+
+// Lab 11: читання списку обраних подій з localStorage, пошкоджені дані дають порожній список
+function loadFromLocalStorage() {
+    try {
+        const raw = localStorage.getItem('savedEvents');
+        return raw ? JSON.parse(raw) : [];
+    } catch (error) {
+        console.error('Пошкоджені дані в localStorage:', error);
+        return [];
+    }
+}
+
+// Lab 11: схема IndexedDB — база CityEventsDB, версія 1, об'єктне сховище savedEvents з ключем id
+const DB_NAME = 'CityEventsDB';
+const DB_VERSION = 13;
+const STORE_NAME = 'savedEvents';
+const KEY_PATH = 'id';
+
+// Lab 11: відкриття бази IndexedDB; при першому запуску створює сховище savedEvents
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: KEY_PATH });
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+// Lab 11: створення запису в savedEvents (put додає новий або замінює запис з тим самим id)
+async function addItem(item) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+// Lab 11: оновлення наявного запису — put з тим самим id не створює дубліката
+async function updateItem(item) {
+    return addItem(item);
+}
+
+// Lab 11: читання всіх записів зі сховища savedEvents
+async function getAllItems() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const request = tx.objectStore(STORE_NAME).getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+// Lab 11: видалення запису зі сховища savedEvents за id
+async function deleteItem(id) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+// Lab 11: одноразове перенесення обраних подій з localStorage в IndexedDB;
+// прапорець migrated=true не дає повторити перенесення при наступних запусках
+async function migrateFromLocalStorage() {
+    if (localStorage.getItem('migrated') === 'true') {
+        console.log('Міграція вже виконана раніше');
+        return;
+    }
+    const existing = await getAllItems();
+    const oldItems = loadFromLocalStorage();
+    if (existing.length === 0 && oldItems.length > 0) {
+        for (const item of oldItems) {
+            await addItem(item);
+        }
+        console.log(`Перенесено записів з localStorage: ${oldItems.length}`);
+    }
+    localStorage.setItem('migrated', 'true');
+}
 
 // функція виводить назви подій заданої категорії та їх кількість
 function showEventsByCategory(category) {
@@ -126,7 +221,7 @@ eventForm.addEventListener('submit', (event) => {
     const category = categorySelect.value;
     const date =  dateInput.value;
 
-    const newEvent = { id: Date.now(), title: title, category: category, date: date };
+    const newEvent = { id: Date.now(), title: title, category: category, date: date, location: 'м. Київ' };
     cityEvents.push(newEvent);
     updateEvents([...cityEvents]);
     eventsCount.textContent = `Кількість подій: ${cityEvents.length}`;
@@ -175,6 +270,7 @@ async function loadData() {
                 title: `${item.localName} (${item.name})`,
                 category: 'Свято',
                 date: item.date,
+                location: 'Україна',
             });
         }
         updateEvents(holidays);
@@ -195,7 +291,7 @@ reloadButton.addEventListener('click', () => {
 });
 
 // компонент картки події: отримує дані лише через props
-function EventCard({ title, category, date }) {
+function EventCard({ title, category, date, location, isSaved, onSave }) {
     const categoryClasses = {
         'Бізнес': 'card--business',
         'Саморозвиток': 'card--selfdevelopment',
@@ -215,12 +311,16 @@ function EventCard({ title, category, date }) {
         <article className={`card ${categoryClasses[category] || ''}`}>
             <h3>{title}</h3>
             <p>{category}</p>
+            {location && <p>{location}</p>}
             {date && <p className="card__date">{date}</p>}
             {daysLeft !== null && (
                 <p>
                     {daysLeft > 0 ? `До події: ${daysLeft} дн.` : daysLeft === 0 ? 'Подія сьогодні' : 'Подія вже минула'}
                 </p>
             )}
+            <button type="button" onClick={onSave} disabled={isSaved}>
+                {isSaved ? 'В обраному' : 'В обране'}
+            </button>
         </article>
     );
 }
@@ -228,24 +328,80 @@ function EventCard({ title, category, date }) {
 // головний компонент: масив подій зберігається в реактивному стані React
 function App() {
     const [events, setEvents] = React.useState(cityEvents);
+    // Lab 11: список обраних подій, дані читаються з IndexedDB
+    const [saved, setSaved] = React.useState([]);
+    // Lab 11: текст помилки для користувача, якщо IndexedDB недоступна
+    const [dbError, setDbError] = React.useState('');
 
     React.useEffect(() => {
         updateEvents = setEvents;
         loadData();
+        loadSaved();
     }, []);
+
+    // Lab 11: міграція (одноразово) і читання обраних подій з IndexedDB
+    async function loadSaved() {
+        try {
+            await migrateFromLocalStorage();
+            setSaved(await getAllItems());
+            setDbError('');
+        } catch (error) {
+            console.error('Помилка IndexedDB:', error);
+            setDbError('Не вдалося відкрити сховище обраних подій. Можливо, браузер не підтримує IndexedDB або увімкнено приватний режим перегляду.');
+        }
+    }
+
+    // Lab 11: додавання події в обране — запис у IndexedDB і оновлення списку
+    async function addToSaved(event) {
+        try {
+            const record = { id: event.id, date: event.date, name: event.title, location: event.location };
+            await addItem(record);
+            setSaved(await getAllItems());
+        } catch (error) {
+            console.error('Помилка IndexedDB:', error);
+            setDbError('Не вдалося зберегти подію в обране. Спробуйте пізніше.');
+        }
+    }
+
+    // Lab 11: видалення події з обраного — видалення з IndexedDB і оновлення списку
+    async function removeFromSaved(id) {
+        try {
+            await deleteItem(id);
+            setSaved(await getAllItems());
+        } catch (error) {
+            console.error('Помилка IndexedDB:', error);
+            setDbError('Не вдалося видалити подію з обраного. Спробуйте пізніше.');
+        }
+    }
 
     console.log('Стан events:', events);
     return (
-        <div className="cards">
-            {events.map((event) => (
-                <EventCard
-                    key={event.id}
-                    title={event.title}
-                    category={event.category}
-                    date={event.date}
-                />
-            ))}
-        </div>
+        <>
+            <div className="cards">
+                {events.map((event) => (
+                    <EventCard
+                        key={event.id}
+                        title={event.title}
+                        category={event.category}
+                        date={event.date}
+                        location={event.location}
+                        isSaved={saved.some((item) => item.id === event.id)}
+                        onSave={() => addToSaved(event)}
+                    />
+                ))}
+            </div>
+            <h2>Обрані події</h2>
+            {dbError && <p>{dbError}</p>}
+            {saved.length === 0 && <p>Поки що немає обраних подій</p>}
+            <ul>
+                {saved.map((item) => (
+                    <li key={item.id}>
+                        {item.date} — {item.name} ({item.location}){' '}
+                        <button type="button" onClick={() => removeFromSaved(item.id)}>Видалити</button>
+                    </li>
+                ))}
+            </ul>
+        </>
     );
 }
 
