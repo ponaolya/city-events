@@ -188,3 +188,12 @@ footer {
     }
 }
 
+/* Lab 13: посилання клієнтської навігації SPA */
+a[data-link] {
+    color: var(--accent);
+    font-weight: 700;
+}
+a[data-link]:hover {
+    color: var(--text);
+}
+

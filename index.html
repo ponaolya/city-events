@@ -15,8 +15,8 @@
 <header>
     <h1>Афіша культурних подій міста</h1>
     <nav>
-        <a href="#events">Події</a>
-        <a href="#selected-event">Обрана подія</a>
+        <a href="#/" data-link>Події</a>
+        <a href="#/saved" data-link>Обрані</a>
     </nav>
 </header>
 <div class="layout">
@@ -75,7 +75,8 @@
                     <img src="assets/img/bike-ride.jpg" alt="велосипедисти">
                 </article>
             </div>
-            <div id="root"></div>
+            <!-- Lab 13: єдиний контейнер SPA, сюди рендеряться всі «сторінки» застосунку -->
+            <div id="app"></div>
         </section>
 
         <section id="add-event">

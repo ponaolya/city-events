@@ -1,5 +1,6 @@
 // Lab 10: обрано React 18, бо це найпоширеніша бібліотека для клієнтських інтерфейсів на ринку, а її компонентний підхід із JSX знадобиться в подальшій роботі
 // Lab 12: обрано CSS-анімацію (transition і @keyframes), бо анімуються готові DOM-елементи — смуга «днів до події» і поява карток; Canvas для цього не потрібен
+// Lab 13: обрано hash-роутинг (location.hash і hashchange), бо він працює на сервері WebStorm без налаштувань і не ламається після оновлення сторінки
 console.log('script.js підключено');
 const API_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
 
@@ -302,7 +303,7 @@ function getProgressPercent(daysLeft) {
 const SOON_DAYS = 30;
 
 // компонент картки події: отримує дані лише через props
-function EventCard({ title, category, date, location, isSaved, onSave }) {
+function EventCard({ id, title, category, date, location, isSaved, onSave }) {
     const categoryClasses = {
         'Бізнес': 'card--business',
         'Саморозвиток': 'card--selfdevelopment',
@@ -345,12 +346,139 @@ function EventCard({ title, category, date, location, isSaved, onSave }) {
                     <div className="progress__fill" style={{ width: `${fill}%` }}></div>
                 </div>
             )}
+            <a href={`#/events/${encodeURIComponent(id)}`} data-link>Детальніше</a>
             <button type="button" onClick={onSave} disabled={isSaved}>
                 {isSaved ? 'В обраному' : 'В обране'}
             </button>
         </article>
     );
 }
+
+// Lab 13: сторінка «/» — найближчі події (дані з fetch), картки малює вже наявний компонент EventCard
+function HomePage({ events, saved, onSave, animationsOn, onToggleAnimations }) {
+    return (
+        <>
+            <h2>Найближчі події</h2>
+            <button type="button" onClick={onToggleAnimations}>
+                {animationsOn ? 'Вимкнути анімацію' : 'Увімкнути анімацію'}
+            </button>
+            <div className={animationsOn ? 'cards' : 'cards cards--static'}>
+                {events.map((event) => (
+                    <EventCard
+                        key={event.id}
+                        id={event.id}
+                        title={event.title}
+                        category={event.category}
+                        date={event.date}
+                        location={event.location}
+                        isSaved={saved.some((item) => item.id === event.id)}
+                        onSave={() => onSave(event)}
+                    />
+                ))}
+            </div>
+        </>
+    );
+}
+
+// Lab 13: сторінка «/events/:id» — шукає подію за id серед уже отриманих даних (без нового fetch) і показує лише її
+function EventDetailsPage({ params, events, saved, onSave }) {
+    const id = decodeURIComponent(params.id);
+    const event = [...events, ...cityEvents].find((item) => String(item.id) === id);
+    if (!event) {
+        return (
+            <>
+                <h2>Подію не знайдено</h2>
+                <a href="#/" data-link>← До всіх подій</a>
+            </>
+        );
+    }
+    return (
+        <>
+            <h2>Деталі події</h2>
+            <a href="#/" data-link>← До всіх подій</a>
+            <div className="cards">
+                <EventCard
+                    id={event.id}
+                    title={event.title}
+                    category={event.category}
+                    date={event.date}
+                    location={event.location}
+                    isSaved={saved.some((item) => item.id === event.id)}
+                    onSave={() => onSave(event)}
+                />
+            </div>
+            <p>Для кого: {classifyEvent(event)}</p>
+        </>
+    );
+}
+
+// Lab 13: сторінка «/saved» — збережені події з IndexedDB (стан saved з практикуму 11)
+function SavedPage({ saved, dbError, onRemove }) {
+    return (
+        <>
+            <h2>Обрані події</h2>
+            {dbError && <p>{dbError}</p>}
+            {saved.length === 0 && <p>Поки що немає обраних подій</p>}
+            <ul>
+                {saved.map((item) => (
+                    <li key={item.id}>
+                        {item.date} — {item.name} ({item.location}){' '}
+                        <button type="button" onClick={() => onRemove(item.id)}>Видалити</button>
+                    </li>
+                ))}
+            </ul>
+        </>
+    );
+}
+
+// Lab 13: сторінка для неіснуючого маршруту (matchRoute повернув null)
+function NotFoundPage() {
+    return (
+        <>
+            <h2>Сторінку не знайдено</h2>
+            <p>Такої адреси в застосунку немає.</p>
+            <a href="#/" data-link>← На головну</a>
+        </>
+    );
+}
+
+// Lab 13: таблиця маршрутів SPA: шаблон шляху → view-функція, що рендерить «сторінку» в контейнер #app
+const routes = [
+    { path: '/', view: HomePage },
+    { path: '/events/:id', view: EventDetailsPage },
+    { path: '/saved', view: SavedPage },
+];
+
+// Lab 13: пошук маршруту для шляху: порівнює сегменти шляху з шаблонами й витягує параметри (:id)
+function matchRoute(path) {
+    const pathParts = path.split('/').filter(Boolean);
+    for (const route of routes) {
+        const routeParts = route.path.split('/').filter(Boolean);
+        if (routeParts.length !== pathParts.length) continue;
+        const params = {};
+        const isMatch = routeParts.every((part, i) => {
+            if (part.startsWith(':')) {
+                params[part.slice(1)] = pathParts[i];
+                return true;
+            }
+            return part === pathParts[i];
+        });
+        if (isMatch) return { view: route.view, params };
+    }
+    return null;
+}
+
+// Lab 13: клієнтська навігація: клік по посиланню з data-link змінює лише hash, без запиту нової сторінки
+function navigate(path) {
+    location.hash = path;
+}
+
+document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[data-link]');
+    if (!link) return;
+    event.preventDefault();
+    navigate(link.getAttribute('href').slice(1));
+});
 
 // головний компонент: масив подій зберігається в реактивному стані React
 function App() {
@@ -403,39 +531,34 @@ function App() {
         }
     }
 
+    // Lab 13: поточний шлях зберігається в стані й оновлюється подією hashchange (клік по посиланню, кнопки «назад»/«вперед»)
+    const [path, setPath] = React.useState(location.hash.slice(1) || '/');
+    React.useEffect(() => {
+        const onHashChange = () => setPath(location.hash.slice(1) || '/');
+        window.addEventListener('hashchange', onHashChange);
+        return () => window.removeEventListener('hashchange', onHashChange);
+    }, []);
+    const match = matchRoute(path);
+    const Page = match ? match.view : NotFoundPage;
+
     console.log('Стан events:', events);
     return (
         <>
-            <button type="button" onClick={() => setAnimationsOn(!animationsOn)}>
-                {animationsOn ? 'Вимкнути анімацію' : 'Увімкнути анімацію'}
-            </button>
-            <div className={animationsOn ? 'cards' : 'cards cards--static'}>
-                {events.map((event) => (
-                    <EventCard
-                        key={event.id}
-                        title={event.title}
-                        category={event.category}
-                        date={event.date}
-                        location={event.location}
-                        isSaved={saved.some((item) => item.id === event.id)}
-                        onSave={() => addToSaved(event)}
-                    />
-                ))}
-            </div>
-            <h2>Обрані події</h2>
-            {dbError && <p>{dbError}</p>}
-            {saved.length === 0 && <p>Поки що немає обраних подій</p>}
-            <ul>
-                {saved.map((item) => (
-                    <li key={item.id}>
-                        {item.date} — {item.name} ({item.location}){' '}
-                        <button type="button" onClick={() => removeFromSaved(item.id)}>Видалити</button>
-                    </li>
-                ))}
-            </ul>
+            {Page && (
+                <Page
+                    params={match ? match.params : {}}
+                    events={events}
+                    saved={saved}
+                    dbError={dbError}
+                    onSave={addToSaved}
+                    onRemove={removeFromSaved}
+                    animationsOn={animationsOn}
+                    onToggleAnimations={() => setAnimationsOn(!animationsOn)}
+                />
+            )}
         </>
     );
 }
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
+const root = ReactDOM.createRoot(document.getElementById('app'));
 root.render(<App />);
