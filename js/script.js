@@ -86,7 +86,7 @@ function loadFromLocalStorage() {
 
 // Lab 11: схема IndexedDB — база CityEventsDB, версія 1, об'єктне сховище savedEvents з ключем id
 const DB_NAME = 'CityEventsDB';
-const DB_VERSION = 13;
+const DB_VERSION = 1;
 const STORE_NAME = 'savedEvents';
 const KEY_PATH = 'id';
 
