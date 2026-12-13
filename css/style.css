@@ -140,3 +140,51 @@ footer {
     font-weight: 700;
 }
 
+/* Lab 12: смуга прогресу «днів до події», ширина змінюється плавно через transition */
+.progress {
+    height: 8px;
+    margin-top: 8px;
+    border-radius: 999px;
+    background-color: var(--bg);
+    overflow: hidden;
+}
+.progress__fill {
+    width: 0;
+    height: 100%;
+    background-color: var(--cat, var(--accent));
+    transition: width 0.8s ease;
+}
+
+/* Lab 12: плавна поява карток найближчих подій (fade-in + translateY) */
+@keyframes card-appear {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.card--soon {
+    animation: card-appear 0.6s ease-out backwards;
+}
+
+/* Lab 12: режим без анімації — вмикається кнопкою «Вимкнути анімацію» */
+.cards--static .card {
+    animation: none;
+}
+.cards--static .progress__fill {
+    transition: none;
+}
+
+/* Lab 12: якщо в системі увімкнено зменшення руху, анімації карток і смуг вимикаються */
+@media (prefers-reduced-motion: reduce) {
+    .card--soon {
+        animation: none;
+    }
+    .progress__fill {
+        transition: none;
+    }
+}
+

@@ -1,4 +1,5 @@
 // Lab 10: обрано React 18, бо це найпоширеніша бібліотека для клієнтських інтерфейсів на ринку, а її компонентний підхід із JSX знадобиться в подальшій роботі
+// Lab 12: обрано CSS-анімацію (transition і @keyframes), бо анімуються готові DOM-елементи — смуга «днів до події» і поява карток; Canvas для цього не потрібен
 console.log('script.js підключено');
 const API_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
 
@@ -290,6 +291,16 @@ reloadButton.addEventListener('click', () => {
     loadData();
 });
 
+// Lab 12: відсоток заповнення смуги «днів до події»: 0 % — подія через рік і більше, 100 % — подія сьогодні
+const PROGRESS_DAYS = 365;
+function getProgressPercent(daysLeft) {
+    const percent = 100 - (daysLeft / PROGRESS_DAYS) * 100;
+    return Math.max(0, Math.min(100, Math.round(percent)));
+}
+
+// Lab 12: подія вважається найближчою, якщо до неї не більше 30 днів
+const SOON_DAYS = 30;
+
 // компонент картки події: отримує дані лише через props
 function EventCard({ title, category, date, location, isSaved, onSave }) {
     const categoryClasses = {
@@ -307,8 +318,19 @@ function EventCard({ title, category, date, location, isSaved, onSave }) {
         daysLeft = Math.round((new Date(date + 'T00:00') - today) / (1000 * 60 * 60 * 24));
     }
 
+    // Lab 12: найближчі події з'являються в стрічці з анімацією card-appear
+    const isSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= SOON_DAYS;
+
+    // Lab 12: смуга стартує з 0 і після появи картки плавно росте до потрібної ширини (transition)
+    const percent = daysLeft !== null ? getProgressPercent(daysLeft) : 0;
+    const [fill, setFill] = React.useState(0);
+    React.useEffect(() => {
+        const timer = setTimeout(() => setFill(percent), 50);
+        return () => clearTimeout(timer);
+    }, [percent]);
+
     return (
-        <article className={`card ${categoryClasses[category] || ''}`}>
+        <article className={`card ${categoryClasses[category] || ''} ${isSoon ? 'card--soon' : ''}`}>
             <h3>{title}</h3>
             <p>{category}</p>
             {location && <p>{location}</p>}
@@ -317,6 +339,11 @@ function EventCard({ title, category, date, location, isSaved, onSave }) {
                 <p>
                     {daysLeft > 0 ? `До події: ${daysLeft} дн.` : daysLeft === 0 ? 'Подія сьогодні' : 'Подія вже минула'}
                 </p>
+            )}
+            {daysLeft !== null && daysLeft >= 0 && (
+                <div className="progress">
+                    <div className="progress__fill" style={{ width: `${fill}%` }}></div>
+                </div>
             )}
             <button type="button" onClick={onSave} disabled={isSaved}>
                 {isSaved ? 'В обраному' : 'В обране'}
@@ -332,6 +359,8 @@ function App() {
     const [saved, setSaved] = React.useState([]);
     // Lab 11: текст помилки для користувача, якщо IndexedDB недоступна
     const [dbError, setDbError] = React.useState('');
+    // Lab 12: керування анімацією — користувач може вимкнути рух карток і смуг
+    const [animationsOn, setAnimationsOn] = React.useState(true);
 
     React.useEffect(() => {
         updateEvents = setEvents;
@@ -377,7 +406,10 @@ function App() {
     console.log('Стан events:', events);
     return (
         <>
-            <div className="cards">
+            <button type="button" onClick={() => setAnimationsOn(!animationsOn)}>
+                {animationsOn ? 'Вимкнути анімацію' : 'Увімкнути анімацію'}
+            </button>
+            <div className={animationsOn ? 'cards' : 'cards cards--static'}>
                 {events.map((event) => (
                     <EventCard
                         key={event.id}
