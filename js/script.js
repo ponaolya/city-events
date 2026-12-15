@@ -2,7 +2,8 @@
 // Lab 12: обрано CSS-анімацію (transition і @keyframes), бо анімуються готові DOM-елементи — смуга «днів до події» і поява карток; Canvas для цього не потрібен
 // Lab 13: обрано hash-роутинг (location.hash і hashchange), бо він працює на сервері WebStorm без налаштувань і не ламається після оновлення сторінки
 console.log('script.js підключено');
-const API_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
+// Lab 14: дані подій беруться з власного сервера (server/server.js) замість зовнішнього Nager.Date API
+const API_URL = '/api/events';
 
 // видаляє статичні картки, залишені в HTML як зразок
 const staticCards = document.querySelectorAll('#events-list .card');
@@ -253,7 +254,7 @@ categoryFilters.addEventListener('click', (event) => {
     }
 });
 
-// завантаження свят України з Nager.Date API (https://date.nager.at) та виведення їх як подій
+// завантаження подій з локального сервера (GET /api/events) та виведення їх у стрічці
 const loadingText = document.querySelector('#loading');
 const errorText = document.querySelector('#error');
 async function loadData() {
@@ -265,18 +266,8 @@ async function loadData() {
             throw new Error(`Сервер відповів кодом ${response.status}`);
         }
         const data = await response.json();
-        const holidays = [];
-        for (const item of data) {
-            holidays.push({
-                id: item.date + item.name,
-                title: `${item.localName} (${item.name})`,
-                category: 'Свято',
-                date: item.date,
-                location: 'Україна',
-            });
-        }
-        updateEvents(holidays);
-        eventsCount.textContent = `Кількість подій: ${holidays.length}`;
+        updateEvents(data);
+        eventsCount.textContent = `Кількість подій: ${data.length}`;
     } catch (error) {
         errorText.textContent = 'Дані про події не знайдено';
         console.error(error);
