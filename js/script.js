@@ -228,6 +228,8 @@ eventForm.addEventListener('submit', (event) => {
     cityEvents.push(newEvent);
     updateEvents([...cityEvents]);
     eventsCount.textContent = `Кількість подій: ${cityEvents.length}`;
+    // Lab 15 (ПІСЛЯ виправлення): textContent завжди вставляє рядок як текст, а не як HTML — XSS неможливий
+    document.querySelector('#selected-event p').textContent = `Додано подію: ${title}`;
     eventForm.reset();
 });
 
